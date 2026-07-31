@@ -66,9 +66,7 @@ let header ~(theme : Theme.t) ~(config : Config.t) ~width ~compact state =
   in
   if fits then
     Block.make width
-      ((List.map
-          (fun row -> Text.center width (Ansi.style ~fg:theme.accent ~bold:true row))
-          banner)
+      (List.map (Text.center width) (Art.banner_painted theme config.Config.banner)
       @ [ ""; Text.center width subtitle ])
   else
     (* Not enough room for block letters: fall back to a single styled line so
@@ -117,13 +115,12 @@ let weather_panel ~(theme : Theme.t) ~width state =
           [ Ansi.style ~fg:theme.muted "fetching…" ],
           None )
   in
-  let art = Art.sky_art ~day sky in
-  let color = Art.sky_color theme ~day sky in
+  let art = Art.sky_art_painted theme ~day sky in
   let rows =
     List.init panel_rows (fun i ->
         let a = match List.nth_opt art i with Some a -> a | None -> Text.spaces Art.sky_art_width in
         let t = match List.nth_opt body i with Some t -> t | None -> "" in
-        Ansi.style ~fg:color a ^ "  " ^ t)
+        a ^ "  " ^ t)
   in
   Block.panel ~theme ~title:"weather" ?footer ~width rows
 

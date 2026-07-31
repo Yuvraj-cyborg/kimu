@@ -89,6 +89,56 @@ let style ?(fg = Default) ?(bg = Default) ?(bold = false) ?(dim = false)
     let prefix = String.concat "" parts in
     if prefix = "" then s else prefix ^ s ^ reset
 
+(* Reset only the foreground, leaving other attributes alone. The painters use
+   this to return to "no colour" mid-line without dropping bold. *)
+let fg_default = "\027[39m"
+
+let lerp a b t =
+  match (a, b) with
+  | Rgb (r1, g1, b1), Rgb (r2, g2, b2) ->
+      let mix x y = int_of_float (float_of_int x +. ((float_of_int y -. float_of_int x) *. t)) in
+      Rgb (mix r1 r2, mix g1 g2, mix b1 b2)
+  | _ -> a
+
+(* Sample a multi-stop ramp at [t] in [0,1]. *)
+let sample stops t =
+  match stops with
+  | [] -> Default
+  | [ c ] -> c
+  | _ ->
+      let arr = Array.of_list stops in
+      let last = Array.length arr - 1 in
+      let x = t *. float_of_int last in
+      let i = max 0 (min (last - 1) (int_of_float x)) in
+      lerp arr.(i) arr.(i + 1) (x -. float_of_int i)
+
+(* Sweep a colour ramp across a string, one step per character. The escape is
+   re-emitted only when the code actually changes, which matters in 256-colour
+   mode where neighbouring steps quantise to the same index. *)
+let gradient ?(bold = false) stops s =
+  if !mode = Mono then s
+  else
+    let cs = Text.chars s in
+    let n = List.length cs in
+    if n = 0 then s
+    else begin
+      let buf = Buffer.create (String.length s * 3) in
+      if bold then Buffer.add_string buf "\027[1m";
+      let last = ref None in
+      List.iteri
+        (fun i c ->
+          let t = if n = 1 then 0. else float_of_int i /. float_of_int (n - 1) in
+          let code = color_code ~bg:false (sample stops t) in
+          if !last <> Some code then begin
+            Buffer.add_string buf code;
+            last := Some code
+          end;
+          Buffer.add_string buf c)
+        cs;
+      Buffer.add_string buf reset;
+      Buffer.contents buf
+    end
+
 (* Screen and cursor control. The alternate screen keeps the dashboard from
    scrolling the user's shell history away. *)
 let alt_screen_enter = "\027[?1049h"

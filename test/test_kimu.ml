@@ -58,7 +58,28 @@ let test_sky_art () =
               check_eq
                 (Printf.sprintf "sky %s day=%b row %d width" name day i)
                 ~expected:Art.sky_art_width ~actual:(Text.width r))
-            rows)
+            rows;
+          (* The colour mask is walked alongside the art one character at a
+             time, so a mask that is a character short would silently leave the
+             tail of a row uncoloured. *)
+          let mask = Art.sky_mask ~day sky in
+          check_eq
+            (Printf.sprintf "sky %s day=%b mask row count" name day)
+            ~expected:(List.length rows) ~actual:(List.length mask);
+          List.iteri
+            (fun i m ->
+              check_eq
+                (Printf.sprintf "sky %s day=%b mask row %d length" name day i)
+                ~expected:Art.sky_art_width ~actual:(String.length m))
+            mask;
+          (* Painting must not change how wide the art renders. *)
+          Ansi.set_mode Ansi.Truecolor;
+          List.iteri
+            (fun i r ->
+              check_eq
+                (Printf.sprintf "sky %s day=%b painted row %d width" name day i)
+                ~expected:Art.sky_art_width ~actual:(Text.width r))
+            (Art.sky_art_painted Theme.default ~day sky))
         [ true; false ])
     skies
 
@@ -73,6 +94,20 @@ let test_banner () =
         ~actual:(Text.width r))
     rows;
   check "banner of empty string is empty" (Art.banner "" = []);
+  (* The gradient adds escapes; it must not add columns. *)
+  Ansi.set_mode Ansi.Truecolor;
+  List.iter2
+    (fun plain painted ->
+      check_eq "painted banner row keeps its width" ~expected:(Text.width plain)
+        ~actual:(Text.width painted))
+    rows
+    (Art.banner_painted Theme.default "KIMU");
+  check "a painted banner actually carries colour"
+    (List.exists (fun r -> String.contains r '\027') (Art.banner_painted Theme.default "KIMU"));
+  Ansi.set_mode Ansi.Mono;
+  check "mono mode leaves the banner unpainted"
+    (Art.banner_painted Theme.default "KIMU" = rows);
+  Ansi.set_mode Ansi.Truecolor;
   (* Unsupported characters fall back to a blank rather than vanishing. *)
   check_eq "banner width is stable for unknown chars"
     ~expected:(Art.banner_width "  ")

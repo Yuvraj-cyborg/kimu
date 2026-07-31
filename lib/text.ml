@@ -102,6 +102,18 @@ let tokens s =
   in
   go 0 []
 
+(* Split into whole characters. Used by the painters, which colour art one
+   character at a time and so must not cut a multi-byte sequence in half. *)
+let chars s =
+  let n = String.length s in
+  let rec go i acc =
+    if i >= n then List.rev acc
+    else
+      let _, next = decode s i in
+      go next (String.sub s i (next - i) :: acc)
+  in
+  go 0 []
+
 let spaces n = if n <= 0 then "" else String.make n ' '
 
 let has_esc s = String.contains s '\027'

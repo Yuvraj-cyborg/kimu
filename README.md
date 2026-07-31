@@ -27,8 +27,11 @@ with your day.
                               q quit   r refresh   t theme
 ```
 
-In a real terminal the gauges are a single run of solid blocks; colour, not
-shading, separates the filled part from the track.
+Flat above, but not in a terminal. The banner sweeps a gradient across its
+width, and the weather art is painted per character rather than tinted as a
+whole — a grey cloud with blue rain under it, white snow, yellow bolts. The
+gauges are a single run of solid blocks, where colour rather than shading
+separates the filled part from the track.
 
 ## Install
 
