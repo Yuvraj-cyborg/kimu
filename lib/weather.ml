@@ -265,5 +265,12 @@ let temp_string w v =
   let r = Float.round v in
   let r = if r = 0. then 0. else r in
   Printf.sprintf "%.0f%s" r (temp_unit w.units)
+
+(* Degrees without the scale letter, for the high/low pair where the headline
+   temperature directly above has already established the units. *)
+let temp_deg _w v =
+  let r = Float.round v in
+  let r = if r = 0. then 0. else r in
+  Printf.sprintf "%.0f°" r
 let sky w = sky_of_code w.code
 let summary w = describe w.code
