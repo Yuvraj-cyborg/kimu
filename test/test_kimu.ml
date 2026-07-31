@@ -110,11 +110,70 @@ let test_notes () =
   check "corrupt store loads as empty" (Notes.load () = []);
   (try Sys.remove (Paths.notes_file ()) with _ -> ())
 
+(* A config that sets one key must keep the defaults for every other key, and
+   a bad value must not take the rest of the file down with it. *)
+let test_config () =
+  let dir = Filename.concat (Filename.get_temp_dir_name ()) "kimu-test-config" in
+  Unix.putenv "KIMU_CONFIG_DIR" dir;
+  let write s = Paths.write_atomic (Paths.config_file ()) s in
+  (try Sys.remove (Paths.config_file ()) with _ -> ());
+  let c, warn = Config.load () in
+  check "missing config yields defaults" (c = Config.default);
+  check "missing config is not a warning" (warn = None);
+
+  write {|{"location": "Oslo"}|};
+  let c, _ = Config.load () in
+  check "location is read" (c.Config.place = Some "Oslo");
+  check "unset banner keeps its default" (c.Config.banner = Config.default.banner);
+  check "unset theme keeps its default"
+    (c.Config.theme.Theme.name = Config.default.theme.Theme.name);
+
+  write {|{"units": "fahrenheit", "theme": "nord", "show_seconds": true}|};
+  let c, _ = Config.load () in
+  check "units parse" (c.Config.units = Weather.Fahrenheit);
+  check "theme resolves by name" (c.Config.theme.Theme.name = "nord");
+  check "booleans parse" (c.Config.show_seconds = true);
+
+  write {|{"theme": "not-a-theme"}|};
+  let c, _ = Config.load () in
+  check "unknown theme falls back to the default"
+    (c.Config.theme.Theme.name = Config.default.theme.Theme.name);
+
+  (* A zero interval would spin the refresh thread; a one-second weather poll
+     would get the user rate-limited. Both are clamped, not honoured. *)
+  write {|{"system_refresh_seconds": 0, "weather_refresh_seconds": 1}|};
+  let c, _ = Config.load () in
+  check "system refresh is clamped above zero" (c.Config.system_refresh >= 0.5);
+  check "weather refresh is clamped to a polite floor"
+    (c.Config.weather_refresh >= 60.);
+
+  write "{ not json at all";
+  let c, warn = Config.load () in
+  check "malformed config still yields defaults" (c = Config.default);
+  check "malformed config warns" (warn <> None);
+
+  (* Round-trip: what write emits, load must read back unchanged. *)
+  let original =
+    {
+      Config.default with
+      Config.banner = "hello";
+      Config.place = Some "Kyoto";
+      Config.units = Weather.Fahrenheit;
+      Config.theme = List.nth Theme.all 2;
+      Config.show_seconds = true;
+    }
+  in
+  Config.write original;
+  let c, _ = Config.load () in
+  check "config round-trips through write/load" (c = original);
+  (try Sys.remove (Paths.config_file ()) with _ -> ())
+
 let () =
   test_font ();
   test_sky_art ();
   test_banner ();
   test_notes ();
+  test_config ();
   if !failures > 0 then begin
     Printf.printf "\n%d check(s) failed\n" !failures;
     exit 1
