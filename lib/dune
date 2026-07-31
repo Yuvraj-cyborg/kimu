@@ -1,2 +1,3 @@
 (library
- (name kimu))
+ (name kimu)
+ (libraries unix threads.posix yojson))
