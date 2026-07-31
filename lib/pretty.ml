@@ -28,6 +28,15 @@ let duration secs =
 
 let percent r = Printf.sprintf "%d%%" (int_of_float (Float.round (r *. 100.)))
 
+(* Coarse relative age, kept to three or four characters so it can sit in the
+   right margin of a narrow notes panel. *)
+let ago ~now t =
+  let d = int_of_float (now -. t) in
+  if d < 60 then "now"
+  else if d < 3600 then Printf.sprintf "%dm" (d / 60)
+  else if d < 86400 then Printf.sprintf "%dh" (d / 3600)
+  else Printf.sprintf "%dd" (d / 86400)
+
 let months =
   [| "Jan"; "Feb"; "Mar"; "Apr"; "May"; "Jun"; "Jul"; "Aug"; "Sep"; "Oct"; "Nov"; "Dec" |]
 

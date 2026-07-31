@@ -78,10 +78,43 @@ let test_banner () =
     ~expected:(Art.banner_width "  ")
     ~actual:(Art.banner_width "~~")
 
+(* Notes round-trip through a real file in a scratch config dir, since the
+   store is the contract between `kimu note add` and a running dashboard. *)
+let test_notes () =
+  let dir = Filename.concat (Filename.get_temp_dir_name ()) "kimu-test-notes" in
+  Unix.putenv "KIMU_CONFIG_DIR" dir;
+  (try Sys.remove (Paths.notes_file ()) with _ -> ());
+  check "empty store loads as empty" (Notes.load () = []);
+  let notes = Notes.add "first" in
+  check_eq "one note after add" ~expected:1 ~actual:(List.length notes);
+  let notes = Notes.add "second" in
+  check_eq "two notes after second add" ~expected:2 ~actual:(List.length notes);
+  check "ids are distinct"
+    (match notes with [ a; b ] -> a.Notes.id <> b.Notes.id | _ -> false);
+  check "reload sees both"
+    (List.map (fun n -> n.Notes.text) (Notes.load ()) = [ "first"; "second" ]);
+  check "blank text is ignored" (List.length (Notes.add "   ") = 2);
+  let id = (List.hd notes).Notes.id in
+  check "remove reports success" (Notes.remove id <> None);
+  check "removing an unknown id reports failure" (Notes.remove 9999 = None);
+  check "survivor is the second note"
+    (List.map (fun n -> n.Notes.text) (Notes.load ()) = [ "second" ]);
+  (* An id is never reused, so a stale reference cannot delete a new note. *)
+  let notes = Notes.add "third" in
+  check "ids keep climbing after removal"
+    (List.for_all (fun n -> n.Notes.id <> id) notes);
+  Notes.clear ();
+  check_eq "clear empties the store" ~expected:0 ~actual:(Notes.count ());
+  (* A corrupt store degrades to empty rather than raising. *)
+  Paths.write_atomic (Paths.notes_file ()) "{ this is not json";
+  check "corrupt store loads as empty" (Notes.load () = []);
+  (try Sys.remove (Paths.notes_file ()) with _ -> ())
+
 let () =
   test_font ();
   test_sky_art ();
   test_banner ();
+  test_notes ();
   if !failures > 0 then begin
     Printf.printf "\n%d check(s) failed\n" !failures;
     exit 1
