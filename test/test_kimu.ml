@@ -250,6 +250,19 @@ let test_blocks () =
             ~actual:(Text.width (Block.gauge ~theme:t ~width:w ~color:t.Theme.good r)))
         [ 1; 4; 10; 17; 40 ])
     [ 0.; 0.001; 0.126; 0.5; 0.999; 1.; 1.5; -0.3 ];
+  (* Without colour, fill and track have to differ by character or the bar is
+     an undifferentiated row of blocks. *)
+  Ansi.set_mode Ansi.Mono;
+  let bar = Block.gauge ~theme:t ~width:10 ~color:t.Theme.good 0.5 in
+  check "mono gauge emits no escapes" (not (String.contains bar '\027'));
+  check "mono gauge distinguishes fill from track"
+    (String.length bar > 0
+    && (match Text.chars bar with
+       | first :: _ -> first = "█" && List.exists (fun c -> c = "░") (Text.chars bar)
+       | [] -> false));
+  check_eq "mono gauge is still exactly the requested width" ~expected:10
+    ~actual:(Text.width bar);
+  Ansi.set_mode Ansi.Truecolor;
   let p = Block.panel ~theme:t ~title:"hi" ~footer:"3 notes" ~width:30 [ "a"; "b" ] in
   check "panel reports the width it was given" (p.Block.width = 30);
   check "every panel line is exactly that wide"
@@ -373,6 +386,12 @@ let test_dashboard_layout () =
                     (Printf.sprintf "%s w=%d line %d" name w i)
                     ~expected:frame.Block.width ~actual:(Text.width line))
                 frame.Block.lines;
+              (* --no-color and a redirected pipe must produce output with no
+                 escape sequences at all, not merely colourless ones. *)
+              if mode = Ansi.Mono then
+                check
+                  (Printf.sprintf "%s w=%d is free of escapes in mono" name w)
+                  (List.for_all (fun l -> not (String.contains l '\027')) frame.Block.lines);
               check
                 (Printf.sprintf "%s w=%d frame is at least as wide as asked" name w)
                 (frame.Block.width >= min w 24))

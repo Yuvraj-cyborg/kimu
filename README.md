@@ -14,34 +14,55 @@ with your day.
                             ██║  ██╗██║██║ ╚═╝ ██║╚██████╔╝
                             ╚═╝  ╚═╝╚═╝╚═╝     ╚═╝ ╚═════╝
 
-                           good morning · Fri 31 Jul · 11:57
+                          good afternoon · Fri 31 Jul · 12:30
 
 ╭─ WEATHER ────────────────────╮ ╭─ SYSTEM ───────────────────╮ ╭─ INBOX ──────────────╮
-│               28°C           │ │ cpu ███░░░░░░░░░░░░░   19% │ │ 2 renew the doma… 2m │
-│     .--.      overcast       │ │ mem ████████████▍░░░   77% │ │ 3 reply to grant… 1h │
-│  .-(    ).    feels 29°C     │ │ dsk ███████████████▊   98% │ │                      │
-│ (___.__)__)   hi 29° lo 21°  │ │ bat ████░░░░░░░░░░░░  25%+ │ │                      │
-│               59% · 24km/h   │ │ load 2.81 3.26 2.98        │ │                      │
-╰─────── Bengaluru, Karnataka ─╯ ╰─────────────── up 25d 22h ─╯ ╰──────────── 2 notes ─╯
+│               29°C           │ │ cpu ███▎░░░░░░░░░░░░   20% │ │ 2 reply to the … now │
+│     .--.      overcast       │ │ mem ██████████▉░░░░░   68% │ │ 1 renew the dom… now │
+│  .-(    ).    feels 30°C     │ │ dsk ███████████████▊   99% │ │                      │
+│ (___.__)__)   hi 30° lo 22°  │ │ bat █████▏░░░░░░░░░░   32% │ │                      │
+│               54% · 23km/h   │ │ load 2.52 2.51 2.53        │ │                      │
+╰─────── Bengaluru, Karnataka ─╯ ╰─────────────── up 25d 23h ─╯ ╰──────────── 2 notes ─╯
 
                               q quit   r refresh   t theme
 ```
 
-Flat above, but not in a terminal. The banner sweeps a gradient across its
-width, and the weather art is painted per character rather than tinted as a
-whole — a grey cloud with blue rain under it, white snow, yellow bolts. The
-gauges are a single run of solid blocks, where colour rather than shading
-separates the filled part from the track.
+That is verbatim `kimu --once --width 88` piped to a file. In a terminal it is
+also in colour: the banner sweeps a gradient across its width, and the weather
+art is painted per character rather than tinted as a whole — a grey cloud with
+blue rain under it, white snow, yellow bolts. Colour also separates a gauge's
+fill from its track, so the bar becomes one continuous run of solid blocks; the
+`░` above is what you get when there is no colour to do that job.
 
 ## Install
 
 Needs OCaml 5.1 or newer, dune, and `curl` on `PATH`.
 
 ```sh
-opam install . --deps-only
-dune build
-dune install          # or just: dune exec kimu
+git clone https://codeberg.org/yuvich/Kimu.git
+cd Kimu
+opam install . --deps-only          # yojson, cmdliner
+dune build --profile release
+dune install --profile release      # puts `kimu` in your opam switch's bin
 ```
+
+`dune install` is the equivalent of `cargo install --path .`: it drops the
+binary in the current opam switch's `bin`, which is already on your `PATH` if
+you have run `eval $(opam env)`. Check it landed with `which kimu`.
+
+To install somewhere independent of the opam switch — so it survives
+`opam switch remove` — give it a prefix:
+
+```sh
+dune install --profile release --prefix ~/.local   # needs ~/.local/bin on PATH
+```
+
+Upgrading is `git pull && dune build --profile release && dune install --profile
+release`. Removing it is `dune uninstall` (with the same `--prefix`, if you used
+one).
+
+Without installing at all, `dune exec kimu -- --once` runs it from the source
+tree.
 
 ## Usage
 

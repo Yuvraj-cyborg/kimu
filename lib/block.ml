@@ -85,30 +85,36 @@ let panel ~(theme : Theme.t) ?title ?footer ~width content =
   in
   { width; lines = (top :: body) @ [ bottom ] }
 
-(* A horizontal bar. The fractional cell is drawn as a partial block over the
-   track colour so the bar reads continuously rather than showing a gap. *)
+let partials = [| ""; "▏"; "▎"; "▍"; "▌"; "▋"; "▊"; "▉" |]
+
+(* A horizontal bar. In colour, fill and track are the same solid block in two
+   colours and the fractional cell is drawn as a partial block over the track,
+   so the bar reads as one continuous run. Without colour that would collapse
+   into an undifferentiated row of blocks, so the track becomes a lighter
+   character instead — and nothing emits an escape, which is what --no-color
+   and a redirected pipe are asking for. *)
 let gauge ~(theme : Theme.t) ~width ~color ratio =
   let w = max 1 width in
   let r = if ratio < 0. then 0. else if ratio > 1. then 1. else ratio in
   let eighths = int_of_float (Float.round (r *. float_of_int w *. 8.)) in
   let full = min w (eighths / 8) in
   let rem = if full >= w then 0 else eighths mod 8 in
-  let partials = [| ""; "▏"; "▎"; "▍"; "▌"; "▋"; "▊"; "▉" |] in
   let buf = Buffer.create 96 in
-  Buffer.add_string buf (Ansi.fg color);
+  let mono = Ansi.(!mode = Mono) in
+  if not mono then Buffer.add_string buf (Ansi.fg color);
   for _ = 1 to full do
     Buffer.add_string buf "█"
   done;
   let used = ref full in
   if rem > 0 then begin
-    Buffer.add_string buf (Ansi.bg theme.track);
+    if not mono then Buffer.add_string buf (Ansi.bg theme.track);
     Buffer.add_string buf partials.(rem);
-    Buffer.add_string buf Ansi.reset;
+    if not mono then Buffer.add_string buf Ansi.reset;
     incr used
   end;
-  Buffer.add_string buf (Ansi.fg theme.track);
+  if not mono then Buffer.add_string buf (Ansi.fg theme.track);
   for _ = !used + 1 to w do
-    Buffer.add_string buf "█"
+    Buffer.add_string buf (if mono then "░" else "█")
   done;
-  Buffer.add_string buf Ansi.reset;
+  if not mono then Buffer.add_string buf Ansi.reset;
   Buffer.contents buf
