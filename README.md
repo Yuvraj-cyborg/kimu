@@ -146,6 +146,12 @@ exact width, across thirteen terminal widths, seven data states (including
 loading, failed and empty) and all three colour modes. A one-column drift there
 is a visibly broken border.
 
+## Repository
+
+Development happens on [Codeberg](https://codeberg.org/yuvich/Kimu); the
+[GitHub repo](https://github.com/Yuvraj-cyborg/kimu) is a mirror. Issues and
+patches are welcome at either.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
