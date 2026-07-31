@@ -19,8 +19,17 @@ let contains ~needle s =
   let rec go i = i + n <= m && (String.sub s i n = needle || go (i + 1)) in
   n = 0 || go 0
 
-(* Respect NO_COLOR, then trust COLORTERM, then fall back on TERM. *)
+(* A --no-color flag has to outrank detection, and detection runs later inside
+   the TUI, so the override is recorded rather than applied immediately. *)
+let forced = ref None
+let force m = forced := Some m
+
+(* Respect an explicit override, then NO_COLOR, then trust COLORTERM, then fall
+   back on TERM. *)
 let detect ?(isatty = true) () =
+  match !forced with
+  | Some m -> m
+  | None ->
   let term = getenv "TERM" in
   if (not isatty) || getenv "NO_COLOR" <> "" || term = "dumb" || term = "" then
     Mono

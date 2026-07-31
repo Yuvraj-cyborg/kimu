@@ -1,4 +1,4 @@
 (executable
  (public_name kimu)
  (name main)
- (libraries kimu))
+ (libraries kimu cmdliner))
