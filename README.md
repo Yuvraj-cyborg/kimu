@@ -173,7 +173,7 @@ is a visibly broken border.
 ## Repository
 
 Development happens on [Codeberg](https://codeberg.org/yuvich/Kimu); the
-[GitHub repo](https://github.com/Yuvraj-cyborg/kimu) is a mirror. Issues and
+[GitHub repo](https://github.com/yuvichh/kimu) is a mirror. Issues and
 patches are welcome at either.
 
 ## License
